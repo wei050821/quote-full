@@ -1,7 +1,7 @@
-﻿/* 老板报价器 · 离线缓存
+/* 老板报价器 · 离线缓存
    第一次打开：把页面存进手机，之后断网、地铁里也能开。
    改了 index.html 要更新下面的 CACHE 版本号，旧缓存才会被换掉。 */
-var CACHE = 'bossquote-v6';
+var CACHE = 'bossquote-v7';
 var ASSETS = ['./', './index.html', './manifest.webmanifest',
               './icon-180.png', './icon-192.png', './icon-512.png'];
 
