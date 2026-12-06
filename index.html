@@ -118,7 +118,7 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
 .amt-inp input:focus{box-shadow:none}
 .amt-inp input::-webkit-outer-spin-button,.amt-inp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .amt-inp input[type=number]{-moz-appearance:textfield;appearance:textfield}
-.it-foot{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
+.it-foot{margin-top:8px;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
 .it-foot b{font-weight:800}
 .it-foot .pos{color:var(--ok)}
 .it-foot .neg{color:var(--bad)}
@@ -161,10 +161,6 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
 .v-bad .v-main .big,.v-bad .v-main .cur{color:var(--bad)}
 .v-ok .v-main .big,.v-ok .v-main .cur{color:var(--ok)}
 .v-empty .v-main .big{color:var(--muted2)}
-.v-rate{margin-left:auto;font-size:14.5px;font-weight:800;color:var(--ink);background:var(--ink-l);padding:4px 10px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.v-bad .v-rate{background:var(--bad-bg);color:var(--bad)}
-.v-warn .v-rate{background:var(--warn-bg);color:var(--warn)}
-.v-ok .v-rate{background:var(--ok-bg);color:var(--ok)}
 .v-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding:12px 0 4px;border-top:1px solid var(--line2);gap:6px}
 .v-meta>div{padding-left:10px;border-left:1px solid var(--line2);min-width:0}
 .v-meta>div:first-child{padding-left:0;border-left:0}
@@ -357,8 +353,11 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
   .fold-sum>span:first-child{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fold-sum .fold-val{flex:0 0 auto;max-width:52%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
-@media (max-width:360px){
-  .ind-grid{grid-template-columns:1fr}
+@media (max-width:480px){
+  .ind-grid{grid-template-columns:1fr;gap:8px}
+  .ind-item{min-height:60px;padding:10px 12px;gap:2px}
+  .ind-item.on{padding:9.5px 11.5px}
+  .ind-item .ind-t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:58px}
   .qs-sign{flex-direction:column;gap:6px}
 }
 @media (min-width:900px){
@@ -404,7 +403,6 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
     </div>
     <div class="v-main">
       <div class="v-main-num"><span class="cur" id="vCur"></span><span class="big num" id="vBig">—</span></div>
-      <span class="v-rate" id="rRate">利润率 —</span>
     </div>
     <div class="v-meta">
       <div><span class="mk">客户要付</span><b id="rRev">¥0</b></div>
@@ -459,10 +457,7 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
         <button class="preset-chip" type="button" data-rate="50">50%</button>
       </div>
       <div class="stepper">
-        <button type="button" id="rateDown" aria-label="降低目标利润">−</button>
         <input type="number" id="targetRate" min="1" max="80" step="1" placeholder="30">
-        <span class="pct">%</span>
-        <button type="button" id="rateUp" aria-label="提高目标利润">＋</button>
       </div>
     </div>
     <button class="btn btn-p" id="retune" type="button">按目标利润算价</button>
@@ -857,11 +852,8 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
   /* ---------------- 明细行 ---------------- */
   function itemFootHtml(it) {
     var q = num(it.q === '' ? 1 : it.q);
-    var cost = q * num(it.a), sell = q * num(it.b), diff = sell - cost;
-    var right = sell > 0 || cost > 0
-      ? '本项毛利 <b class="' + (diff < 0 ? 'neg' : 'pos') + '">' + (diff < 0 ? '−¥' + money(-diff) : '+¥' + money(diff)) + '</b>'
-      : '填上成本和客户价自动算';
-    return '<span>小计 ¥' + money(sell) + '（成本 ¥' + money(cost) + '）</span><span>' + right + '</span>';
+    var sell = q * num(it.b);
+    return sell > 0 ? '小计 ¥' + money(sell) : '填上客户价自动算';
   }
 
   function renderItems() {
@@ -939,7 +931,6 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
     $('rRev').textContent = '¥' + money(r.revenue);
     $('rSuggest').textContent = need ? '¥' + money(suggest) : '¥—';
     $('rCost').textContent = '¥' + money(totalCost);
-    $('rRate').textContent = '利润率 ' + (r.status === 'empty' || Math.abs(r.rate) > 999 ? '—' : r.rate.toFixed(1) + '%');
 
     // 扣减明细
     var cl = $('costList');
@@ -1570,14 +1561,7 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
       toast('按报价的 10% 填了返工预留');
     });
 
-    // 目标利润快捷选择与 ±
-    function stepRate(d) {
-      var v = Math.round((num(state.targetRate) + d) * 10) / 10;
-      v = Math.max(1, Math.min(80, v));
-      state.targetRate = v;
-      $('targetRate').value = v;
-      save(); render();
-    }
+    // 目标利润快捷选择
     $('ratePresets').addEventListener('click', function (e) {
       var b = e.target.closest('[data-rate]');
       if (!b) return;
@@ -1585,8 +1569,6 @@ input::placeholder,textarea::placeholder{color:#8E969E;font-weight:500}
       $('targetRate').value = state.targetRate;
       save(); render();
     });
-    $('rateDown').addEventListener('click', function () { stepRate(-1); });
-    $('rateUp').addEventListener('click', function () { stepRate(1); });
 
     // 一键改价
     $('retune').addEventListener('click', function () {
